@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QVANT</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0b0f19;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 380px;
+      background: #131a2a;
+      border: 1px solid #1f2937;
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+    }
+    .logo {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+    }
+    .logo span {
+      color: #3b82f6;
+    }
+    .balance-label {
+      font-size: 13px;
+      color: #9ca3af;
+    }
+    .balance {
+      font-size: 36px;
+      font-weight: 700;
+      margin: 6px 0 24px;
+    }
+    .btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 12px;
+      transition: 0.2s;
+    }
+    .btn-invest {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+    .btn-invest:hover {
+      background: #2563eb;
+    }
+    .btn-card {
+      background: #1f2937;
+      color: #e5e7eb;
+    }
+    .btn-card:hover {
+      background: #374151;
+    }
+    .card-status {
+      font-size: 13px;
+      color: #10b981;
+      margin-top: 8px;
+      min-height: 18px;
+    }
+    .demo-note {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 20px;
+    }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      background: #131a2a;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      padding: 20px;
+      text-align: left;
+    }
+    .modal h3 {
+      margin: 0 0 14px;
+      font-size: 18px;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #374151;
+      background: #0b0f19;
+      color: #fff;
+      font-size: 16px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="logo">QVANT<span>.</span></div>
+
+  <div class="balance-label">Ваш баланс</div>
+  <div class="balance" id="balance">0.00 $</div>
+
+  <button class="btn btn-invest" onclick="openInvest()">Вложить</button>
+  <button class="btn btn-card" id="cardBtn" onclick="openCard()">Привязать карту</button>
+
+  <div class="card-status" id="cardStatus"></div>
+  <div class="demo-note">Демо-режим (тестовые данные)</div>
+</div>
+
+<!-- Окно привязки карты -->
+<div class="modal-bg" id="cardModal">
+  <div class="modal">
+    <h3>Привязать демо-карту</h3>
+    <input type="text" id="cardInput" maxlength="19" placeholder="0000 0000 0000 4242" />
+    <div class="row">
+      <button class="btn btn-card" onclick="closeModals()">Отмена</button>
+      <button class="btn btn-invest" onclick="saveCard()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Окно вложения -->
+<div class="modal-bg" id="investModal">
+  <div class="modal">
+    <h3>Сумма вложения ($)</h3>
+    <input type="number" id="amountInput" min="1" value="100" />
+    <div class="row">
+      <button class="btn btn-card" onclick="closeModals()">Отмена</button>
+      <button class="btn btn-invest" onclick="confirmInvest()">Подтвердить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let balance = parseFloat(localStorage.getItem('qvant_bal')) || 0;
+  let card = localStorage.getItem('qvant_card') || '';
+
+  function updateUI() {
+    document.getElementById('balance').textContent = balance.toFixed(2) + ' $';
+    if (card) {
+      document.getElementById('cardBtn').textContent = 'Изменить карту';
+      document.getElementById('cardStatus').textContent = 'Карта привязана: •••• ' + card;
+    } else {
+      document.getElementById('cardBtn').textContent = 'Привязать карту';
+      document.getElementById('cardStatus').textContent = '';
+    }
+  }
+
+  function openCard() {
+    document.getElementById('cardModal').style.display = 'flex';
+  }
+
+  function openInvest() {
+    if (!card) {
+      openCard();
+      return;
+    }
+    document.getElementById('investModal').style.display = 'flex';
+  }
+
+  function closeModals() {
+    document.getElementById('cardModal').style.display = 'none';
+    document.getElementById('investModal').style.display = 'none';
+  }
+
+  function saveCard() {
+    const digits = document.getElementById('cardInput').value.replace(/\D/g, '');
+    if (digits.length < 4) {
+      alert('Введите минимум 4 цифры');
+      return;
+    }
+    card = digits.slice(-4);
+    localStorage.setItem('qvant_card', card);
+    closeModals();
+    updateUI();
+  }
+
+  function confirmInvest() {
+    const val = parseFloat(document.getElementById('amountInput').value);
+    if (!val || val <= 0) return;
+    balance += val;
+    localStorage.setItem('qvant_bal', balance);
+    closeModals();
+    updateUI();
+  }
+
+  document.getElementById('cardInput').addEventListener('input', (e) => {
+    let v = e.target.value.replace(/\D/g, '').substring(0, 16);
+    e.target.value = v.replace(/(.{4})/g, '$1 ').trim();
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
