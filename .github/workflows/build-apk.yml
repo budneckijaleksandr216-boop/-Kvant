@@ -1,0 +1,30 @@
+name: Build QVANT APK
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build APK
+        run: |
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          mkdir -p app/src/main/java/com/qvant/app
+          printf "plugins { id 'com.android.application' version '8.1.4' apply false }\n" > build.gradle
+          printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement { repositories { google(); mavenCentral() } }\nrootProject.name = 'QVANT'\ninclude ':app'\n" > settings.gradle
+          printf "sdk.dir=/usr/local/lib/android/sdk\n" > local.properties
+          printf "plugins { id 'com.android.application' }\nandroid { namespace 'com.qvant.app'; compileSdk 34; defaultConfig { applicationId 'com.qvant.app'; minSdk 21; targetSdk 34; versionCode 1; versionName '1.0' } }\n" > app/build.gradle
+          printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:label="QVANT" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar"><activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>\n' > app/src/main/AndroidManifest.xml
+          printf 'package com.qvant.app;import android.app.Activity;import android.os.Bundle;import android.webkit.WebSettings;import android.webkit.WebView;import android.webkit.WebViewClient;public class MainActivity extends Activity{@Override protected void onCreate(Bundle b){super.onCreate(b);WebView w=new WebView(this);WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);w.setWebViewClient(new WebViewClient());w.loadUrl("https://budneckijaleksandr216-boop.github.io/-Kvant/");setContentView(w);}}\n' > app/src/main/java/com/qvant/app/MainActivity.java
+          curl -sL https://services.gradle.org/distributions/gradle-8.4-bin.zip -o g.zip
+          unzip -q g.zip
+          ./gradle-8.4/bin/gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qvant-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
